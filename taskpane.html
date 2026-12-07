@@ -1,0 +1,352 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Quick Forward</title>
+<script src="https://appsforoffice.microsoft.com/lib/1/hosted/office.js"></script>
+<style>
+  :root {
+    --bg: #ffffff; --panel: #f6f7fb; --fg: #1b1d2a; --mut: #6b7085; --line: #e7e8f0; --chip: #f1f2f8;
+    --hover: rgba(99,102,241,.08); --acc: #4f46e5; --acc2: #7c3aed; --ok: #10b981; --warn: #f59e0b; --err: #ef4444;
+  }
+  body.dark {
+    --bg: #1f1f1f; --panel: #262734; --fg: #eceef7; --mut: #9aa0b8; --line: #34364a; --chip: #2c2e3f; --hover: rgba(129,140,248,.14);
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body { background: var(--bg); color: var(--fg); font: 13px/1.45 "Segoe UI Variable", "Segoe UI", system-ui, sans-serif; display: flex; flex-direction: column; }
+  svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  header { display: flex; align-items: center; gap: 10px; padding: 14px 12px 10px; }
+  .logo { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; color: #fff; flex: none;
+    background: linear-gradient(135deg, var(--acc), var(--acc2)); box-shadow: 0 6px 14px -4px rgba(79,70,229,.55); }
+  header .t { flex: 1; min-width: 0; }
+  header b { display: block; font-size: 15px; letter-spacing: -.01em; }
+  header small { color: var(--mut); font-size: 11.5px; }
+  .ibtn { all: unset; width: 30px; height: 30px; display: grid; place-items: center; border-radius: 8px; color: var(--mut); cursor: pointer; }
+  .ibtn:hover { background: var(--hover); color: var(--fg); }
+  .ctx { margin: 0 12px 10px; padding: 10px 12px; background: var(--panel); border-radius: 12px; border: 1px solid var(--line); }
+  .ctx .k { font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--acc); }
+  .ctx .s { font-weight: 600; margin-top: 2px; overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+  .ctx .m { color: var(--mut); font-size: 11.5px; margin-top: 2px; }
+  .search { margin: 0 12px 8px; }
+  input, textarea, select { font: inherit; color: var(--fg); background: var(--chip); border: 1px solid transparent; border-radius: 9px; padding: 7px 10px; outline: none; width: 100%; }
+  input:focus, textarea:focus, select:focus { border-color: var(--acc); background: var(--bg); }
+  .all { all: unset; box-sizing: border-box; margin: 0 12px 8px; width: calc(100% - 24px); display: flex; align-items: center; gap: 8px; padding: 10px 12px;
+    border-radius: 11px; cursor: pointer; color: #fff; font-weight: 600; background: linear-gradient(135deg, var(--acc), var(--acc2));
+    box-shadow: 0 8px 18px -8px rgba(79,70,229,.7); }
+  .all:hover { filter: brightness(1.08); }
+  .all span { flex: 1; }
+  ul { list-style: none; margin: 0; padding: 0 6px; }
+  .list { flex: 1; overflow: auto; padding-bottom: 8px; }
+  .row { display: flex; align-items: center; gap: 10px; padding: 7px 6px; border-radius: 10px; cursor: pointer; }
+  .row:hover { background: var(--hover); }
+  .row.sel { background: rgba(99,102,241,.13); }
+  .av { flex: none; width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; font-weight: 700; color: #fff; background: var(--c); }
+  .who { flex: 1; min-width: 0; }
+  .who b { display: block; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .who small { display: block; font-size: 11px; color: var(--mut); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .chk { all: unset; flex: none; width: 20px; height: 20px; border-radius: 6px; border: 1.5px solid var(--line); display: grid; place-items: center; color: transparent; cursor: pointer; }
+  .row:hover .chk { border-color: var(--mut); }
+  .row.sel .chk { background: var(--acc); border-color: var(--acc); color: #fff; }
+  .chk svg { width: 13px; height: 13px; stroke-width: 3; }
+  .selbar { display: none; gap: 6px; padding: 10px 12px; border-top: 1px solid var(--line); }
+  .selbar.show { display: flex; }
+  .primary { all: unset; flex: 1; text-align: center; padding: 10px; border-radius: 10px; cursor: pointer; font-weight: 600; color: #fff; background: linear-gradient(135deg, var(--acc), var(--acc2)); }
+  .secondary { all: unset; text-align: center; padding: 9px 12px; border-radius: 10px; cursor: pointer; font-weight: 600; color: var(--acc); background: var(--hover); }
+  .clear { all: unset; width: 38px; text-align: center; border-radius: 10px; cursor: pointer; color: var(--mut); background: var(--chip); }
+  footer { padding: 8px 12px 12px; color: var(--mut); font-size: 11.5px; border-top: 1px solid var(--line); }
+  .empty { text-align: center; color: var(--mut); padding: 18px; }
+  .toast { position: fixed; left: 12px; right: 12px; bottom: 14px; display: flex; gap: 10px; align-items: center; padding: 11px 13px; border-radius: 12px;
+    background: var(--bg); border: 1px solid var(--line); box-shadow: 0 12px 30px -10px rgba(0,0,0,.35); opacity: 0; transform: translateY(8px); transition: all .2s; pointer-events: none; }
+  .toast.in { opacity: 1; transform: none; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--acc); flex: none; }
+  .toast.ok .dot { background: var(--ok); } .toast.warn .dot { background: var(--warn); } .toast.error .dot { background: var(--err); }
+  /* settings */
+  .view { display: none; flex: 1; flex-direction: column; min-height: 0; }
+  .view.on { display: flex; }
+  .sec { padding: 0 12px 14px; }
+  .sec h3 { font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: var(--mut); margin: 8px 0; }
+  .mrow { display: flex; align-items: center; gap: 8px; padding: 5px 0; }
+  .mrow .who b { font-size: 12.5px; }
+  .del { all: unset; cursor: pointer; color: var(--mut); padding: 4px 7px; border-radius: 6px; }
+  .del:hover { color: var(--err); background: rgba(239,68,68,.1); }
+  .add { display: grid; grid-template-columns: 1fr 1fr auto; gap: 6px; margin-top: 8px; }
+  .opt { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 8px 0; border-top: 1px solid var(--line); }
+  .opt:first-of-type { border-top: 0; }
+  .opt small { display: block; color: var(--mut); font-size: 11.5px; }
+  .opt select { width: auto; }
+  textarea { resize: vertical; min-height: 70px; margin-top: 6px; }
+  .scroll { overflow: auto; flex: 1; }
+</style>
+</head>
+<body>
+  <!-- MAIN -->
+  <div class="view on" id="main">
+    <header>
+      <span class="logo"><svg viewBox="0 0 24 24"><path d="M13 5l7 7-7 7M20 12H8a5 5 0 0 0-5 5v2"/></svg></span>
+      <div class="t"><b>Quick Forward</b><small id="sub">Loading…</small></div>
+      <button class="ibtn" id="gear" title="Team &amp; settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg></button>
+    </header>
+    <div class="ctx" id="ctx"></div>
+    <div class="search" id="searchWrap"><input id="search" placeholder="Search team…" /></div>
+    <button class="all" id="all"><svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/></svg><span id="allLabel">Forward to whole team</span></button>
+    <ul class="list" id="list"></ul>
+    <div class="selbar" id="selbar"><button class="clear" id="clear" title="Clear selection">✕</button><button class="primary" id="go"></button></div>
+    <footer id="foot"></footer>
+  </div>
+
+  <!-- SETTINGS -->
+  <div class="view" id="settings">
+    <header>
+      <button class="ibtn" id="back" title="Back"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button>
+      <div class="t"><b>Team &amp; settings</b><small>Saved to your mailbox</small></div>
+    </header>
+    <div class="scroll">
+      <div class="sec">
+        <h3>Team (<span id="cnt">0</span>)</h3>
+        <div id="mlist"></div>
+        <form class="add" id="addForm">
+          <input id="nName" placeholder="Name" />
+          <input id="nEmail" type="email" placeholder="email@te.eg" required />
+          <button class="secondary" type="submit">Add</button>
+        </form>
+        <details style="margin-top:10px">
+          <summary style="cursor:pointer;color:var(--acc);font-weight:600">Paste many at once</summary>
+          <textarea id="bulk" placeholder="One per line:&#10;Ahmed Hassan <ahmed.hassan@te.eg>&#10;sara.ali@te.eg"></textarea>
+          <button class="secondary" id="bulkBtn" style="margin-top:6px">Import</button>
+        </details>
+      </div>
+      <div class="sec">
+        <h3>Options</h3>
+        <div class="opt"><div>Attach the original email<small>Includes its attachments</small></div>
+          <select id="attach"><option value="auto">When it has files</option><option value="always">Always</option><option value="never">Never</option></select></div>
+        <div class="opt"><div>While forwarding, add people to<small>When you used Outlook's Forward</small></div>
+          <select id="field"><option value="to">To</option><option value="cc">Cc</option></select></div>
+        <div class="opt" style="display:block"><div>Note on top of the email<small>Optional</small></div>
+          <input id="note" placeholder="e.g. FYI – please take a look" style="margin-top:6px" /></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"><span class="dot"></span><span id="toastMsg"></span></div>
+
+<script>
+(() => {
+  const PALETTE = ['#6366f1','#ec4899','#10b981','#f59e0b','#06b6d4','#8b5cf6','#ef4444','#14b8a6','#f97316','#3b82f6','#84cc16','#d946ef'];
+  const DEFAULT_TEAM = [
+    ['Ahmed Mohamed ElSaeed Gad','ahmed.m.elsaeed@te.eg'], ['Amr Mohamed HossamElDein Hussien','amr.m.hussien@te.eg'],
+    ['Anas Mohamed Abd El-kader Keshk','anas.keshk@te.eg'], ['Karim Wahba Mostafa Wahba','karim.wahba@te.eg'],
+    ['Kerolos Micheal Soliman Gayed','kerolos.m.soliman@te.eg'], ['Khaled Ahmed Mohamed Rakha','khaled.a.rakha@te.eg'],
+    ['Mahmoud Refaat Hamed','mahmoud.r.hamed@te.eg'], ['Mohamed Ahmed Hassona','mohamed.a.hassona@te.eg'],
+    ['Mohamed Salah Elsayed Abdelfattah Elsayed','mohammad.s.elsayed@te.eg'], ['Mohamed Samy Hanafy Hassan','mohamed.h.hanafy@te.eg'],
+    ['Mostafa Mohamed Ali Mohamed AbdElGhafar','mostafaa.abdelghafar@te.eg'], ['Mostafa Mohamed Moaaz Abdelwahab ElMoghazy','mostafa.elmoghazy@te.eg'],
+    ['Mustafa Mohamed Abdelkader Hamada','mustafa.hamada@te.eg'], ['Omar Mohamed Hassan Arafa Hassan','omar.m.arafa@te.eg'],
+    ['Radwa Raffaat Hussin','radwa.r.hussin@te.eg']
+  ].map(([name, email], i) => ({ name, email, color: PALETTE[i % PALETTE.length] }));
+  const DEFAULTS = { members: DEFAULT_TEAM, attach: 'auto', field: 'to', note: '' };
+  const EMAIL = /^[^\s@<>,;]+@[^\s@<>,;]+\.[^\s@<>,;]+$/;
+
+  let S = JSON.parse(JSON.stringify(DEFAULTS));
+  const selected = new Set();
+  const $ = (s) => document.querySelector(s);
+  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const initials = (n) => { const p = (n || '?').split(/[\s._-]+/).filter(Boolean); return ((p[0]?.[0] || '') + (p[1]?.[0] || '')).toUpperCase() || '?'; };
+  const short = (m) => (m.name || m.email).split(' ')[0];
+
+  // ---------- storage: roams with the mailbox; localStorage as fallback ----------
+  function load() {
+    let v = null;
+    try { v = Office.context.roamingSettings.get('qf'); } catch (_) {}
+    if (!v) { try { v = JSON.parse(localStorage.getItem('qf') || 'null'); } catch (_) {} }
+    if (v) S = { ...DEFAULTS, ...v };
+  }
+  function save() {
+    try { localStorage.setItem('qf', JSON.stringify(S)); } catch (_) {}
+    try { Office.context.roamingSettings.set('qf', S); Office.context.roamingSettings.saveAsync(); } catch (_) {}
+  }
+
+  let toastT;
+  function toast(msg, kind = 'info', ms = 4000) {
+    $('#toastMsg').textContent = msg;
+    $('#toast').className = 'toast in ' + kind;
+    clearTimeout(toastT); toastT = setTimeout(() => $('#toast').className = 'toast ' + kind, ms);
+  }
+
+  // ---------- mode ----------
+  const item = () => Office.context.mailbox.item;
+  const isCompose = () => { const it = item(); return !!(it && it.to && typeof it.to.addAsync === 'function'); };
+  const supports = (v) => { try { return Office.context.requirements.isSetSupported('Mailbox', v); } catch (_) { return false; } };
+
+  async function renderCtx() {
+    const it = item();
+    if (!it) { $('#ctx').innerHTML = '<div class="k">No email selected</div><div class="m">Open an email to forward it.</div>'; return; }
+    if (isCompose()) {
+      let type = '';
+      if (supports('1.10') && it.getComposeTypeAsync) {
+        type = await new Promise(r => it.getComposeTypeAsync(res => r(res.status === 'succeeded' ? res.value.composeType : '')));
+      }
+      const subj = await new Promise(r => it.subject.getAsync(res => r(res.status === 'succeeded' ? res.value : '')));
+      $('#ctx').innerHTML = `<div class="k">${type === 'forward' ? 'Forwarding' : type === 'reply' ? 'Replying' : 'New email'}</div>
+        <div class="s">${esc(subj || '(no subject)')}</div><div class="m">Click names to add them to ${S.field === 'cc' ? 'Cc' : 'To'}, then press Send.</div>`;
+    } else {
+      const from = it.from ? (it.from.displayName || it.from.emailAddress) : '';
+      const n = (it.attachments || []).filter(a => !a.isInline).length;
+      $('#ctx').innerHTML = `<div class="k">Forward this email</div><div class="s">${esc(it.subject || '(no subject)')}</div>
+        <div class="m">From ${esc(from)}${n ? ` · ${n} attachment${n > 1 ? 's' : ''}` : ''}</div>`;
+    }
+  }
+
+  function render() {
+    const compose = Office.context.mailbox && item() ? isCompose() : false;
+    const n = S.members.length;
+    $('#sub').textContent = n ? `${n} team member${n > 1 ? 's' : ''}` : 'Add your team in settings';
+    $('#searchWrap').style.display = n > 6 ? '' : 'none';
+    $('#all').style.display = n > 1 ? '' : 'none';
+    $('#allLabel').textContent = compose ? 'Add whole team' : 'Forward to whole team';
+    const q = $('#search').value.trim().toLowerCase();
+    const ul = $('#list'); ul.innerHTML = '';
+    if (!n) ul.innerHTML = '<li class="empty">No team yet.<br><br><button class="secondary" id="goSet">Add your team</button></li>';
+    S.members.forEach((m) => {
+      if (q && !`${m.name} ${m.email}`.toLowerCase().includes(q)) return;
+      const li = document.createElement('li');
+      li.className = 'row' + (selected.has(m.email) ? ' sel' : '');
+      li.title = (compose ? 'Add ' : 'Forward to ') + m.email;
+      li.innerHTML = `<span class="av" style="--c:${esc(m.color)}">${esc(initials(m.name))}</span>
+        <span class="who"><b>${esc(m.name || m.email)}</b><small>${esc(m.email)}</small></span>
+        <button class="chk" title="Select"><svg viewBox="0 0 24 24"><path d="M5 12l5 5L20 7"/></svg></button>`;
+      li.querySelector('.chk').onclick = (e) => { e.stopPropagation(); toggle(m.email); };
+      li.onclick = () => selected.size ? toggle(m.email) : act([m]);
+      ul.appendChild(li);
+    });
+    const gs = $('#goSet'); if (gs) gs.onclick = () => show('settings');
+    $('#selbar').classList.toggle('show', selected.size > 0);
+    $('#go').textContent = `${compose ? 'Add' : 'Forward to'} ${selected.size} selected`;
+    $('#foot').textContent = compose ? 'Tip: pin this panel so it stays open while you write.' : 'Click a name to forward · tick boxes for several';
+  }
+  const toggle = (email) => { selected.has(email) ? selected.delete(email) : selected.add(email); render(); };
+
+  // ---------- actions ----------
+  async function act(members) {
+    if (!members.length) return;
+    try {
+      if (isCompose()) await addRecipients(members);
+      else await openForward(members);
+      selected.clear(); render();
+    } catch (e) { toast(e.message || String(e), 'error', 7000); }
+  }
+
+  // Compose (e.g. after pressing Outlook's Forward): add people to To / Cc
+  function addRecipients(members) {
+    const it = item();
+    const target = S.field === 'cc' ? it.cc : it.to;
+    const list = members.map(m => ({ displayName: m.name, emailAddress: m.email }));
+    return new Promise((resolve, reject) => target.addAsync(list, (res) => {
+      if (res.status !== 'succeeded') return reject(new Error(res.error ? res.error.message : 'Could not add recipients'));
+      toast(`Added ${members.length > 2 ? members.length + ' people' : members.map(short).join(' & ')} – press Send`, 'ok');
+      resolve();
+    }));
+  }
+
+  // Read mode: open a ready-to-send forward with the original quoted (and attached)
+  async function openForward(members) {
+    const it = item();
+    if (!supports('1.6')) throw new Error('This Outlook version is too old for forwarding from the panel – use Outlook\'s Forward, then this panel.');
+    const fmt = (r) => r ? `${esc(r.displayName || r.emailAddress)}${r.displayName && r.emailAddress ? ` &lt;${esc(r.emailAddress)}&gt;` : ''}` : '';
+    const list = (a) => (a || []).map(fmt).join('; ');
+    const sent = it.dateTimeCreated ? new Date(it.dateTimeCreated).toLocaleString() : '';
+    const files = (it.attachments || []).filter(a => !a.isInline);
+
+    let body = await new Promise(r => it.body.getAsync(Office.CoercionType.Html, (res) => r(res.status === 'succeeded' ? res.value : '')));
+    body = body.replace(/<\/?(html|head|body)[^>]*>/gi, '').replace(/<meta[^>]*>/gi, '').replace(/<style[\s\S]*?<\/style>/gi, '');
+    const note = S.note.trim() ? `<p>${esc(S.note.trim())}</p>` : '<p></p>';
+    const head = `<hr style="border:none;border-top:1px solid #ccc"><p style="font-size:13px"><b>From:</b> ${fmt(it.from)}<br><b>Sent:</b> ${esc(sent)}<br>` +
+      `<b>To:</b> ${list(it.to)}<br>${(it.cc || []).length ? `<b>Cc:</b> ${list(it.cc)}<br>` : ''}<b>Subject:</b> ${esc(it.subject)}</p>`;
+    const LIMIT = 31000; // Outlook allows ~32 KB here
+    let tooLong = false;
+    let html = note + head + body;
+    if (html.length > LIMIT) { tooLong = true; html = note + head + '<p><i>The original message is attached.</i></p>'; }
+
+    const attach = S.attach === 'always' || tooLong || (S.attach === 'auto' && files.length > 0);
+    const form = {
+      toRecipients: members.map(m => ({ displayName: m.name, emailAddress: m.email })),
+      subject: /^(fw|fwd):/i.test(it.subject || '') ? it.subject : `FW: ${it.subject || ''}`,
+      htmlBody: html,
+      attachments: attach && S.attach !== 'never' ? [{ type: Office.MailboxEnums.AttachmentType.Item, name: it.subject || 'Original message', itemId: it.itemId }] : []
+    };
+    if (supports('1.9') && Office.context.mailbox.displayNewMessageFormAsync) {
+      await new Promise((resolve, reject) => Office.context.mailbox.displayNewMessageFormAsync(form, (res) =>
+        res.status === 'succeeded' ? resolve() : reject(new Error(res.error ? res.error.message : 'Could not open the email'))));
+    } else {
+      Office.context.mailbox.displayNewMessageForm(form);
+    }
+    toast(`Email ready for ${members.length > 2 ? members.length + ' people' : members.map(short).join(' & ')} – press Send`, 'ok');
+  }
+
+  // ---------- settings view ----------
+  function show(view) {
+    document.querySelectorAll('.view').forEach(v => v.classList.toggle('on', v.id === view));
+    if (view === 'settings') renderSettings(); else { render(); renderCtx(); }
+  }
+  function addMember(name, email) {
+    email = (email || '').trim().toLowerCase();
+    if (!EMAIL.test(email) || S.members.some(m => m.email === email)) return false;
+    const auto = email.split('@')[0].split(/[._-]+/).map(p => p[0]?.toUpperCase() + p.slice(1)).join(' ');
+    S.members.push({ name: (name || '').trim() || auto, email, color: PALETTE[S.members.length % PALETTE.length] });
+    return true;
+  }
+  function renderSettings() {
+    $('#cnt').textContent = S.members.length;
+    const box = $('#mlist'); box.innerHTML = '';
+    S.members.forEach((m, i) => {
+      const d = document.createElement('div'); d.className = 'mrow';
+      d.innerHTML = `<span class="av" style="--c:${esc(m.color)}">${esc(initials(m.name))}</span><span class="who"><b>${esc(m.name)}</b><small>${esc(m.email)}</small></span><button class="del" title="Remove">✕</button>`;
+      d.querySelector('.del').onclick = () => { S.members.splice(i, 1); save(); renderSettings(); };
+      box.appendChild(d);
+    });
+    $('#attach').value = S.attach; $('#field').value = S.field; $('#note').value = S.note;
+  }
+  $('#addForm').onsubmit = (e) => {
+    e.preventDefault();
+    if (addMember($('#nName').value, $('#nEmail').value)) { $('#nName').value = ''; $('#nEmail').value = ''; save(); renderSettings(); }
+    else toast('Invalid or already added', 'warn');
+  };
+  $('#bulkBtn').onclick = () => {
+    let n = 0;
+    for (const line of $('#bulk').value.split(/\n|;/)) {
+      const email = (line.match(/[^\s<>,;"]+@[^\s<>,;"]+/) || [])[0]; if (!email) continue;
+      if (addMember(line.replace(email, '').replace(/[<>,"]/g, ' ').replace(/\s+/g, ' ').trim(), email)) n++;
+    }
+    $('#bulk').value = ''; save(); renderSettings(); toast(`Imported ${n}`, 'ok');
+  };
+  $('#attach').onchange = (e) => { S.attach = e.target.value; save(); };
+  $('#field').onchange = (e) => { S.field = e.target.value; save(); };
+  $('#note').onchange = (e) => { S.note = e.target.value; save(); };
+  $('#gear').onclick = () => show('settings');
+  $('#back').onclick = () => show('main');
+  $('#search').oninput = render;
+  $('#clear').onclick = () => { selected.clear(); render(); };
+  // "whole team" leaves out yourself
+  const me = () => { try { return (Office.context.mailbox.userProfile.emailAddress || '').toLowerCase(); } catch (_) { return ''; } };
+  $('#all').onclick = () => act(S.members.filter(m => m.email !== me()));
+  $('#go').onclick = () => act(S.members.filter(m => selected.has(m.email)));
+
+  // ---------- boot ----------
+  function theme() {
+    let dark = matchMedia('(prefers-color-scheme: dark)').matches;
+    try {
+      const bg = Office.context.officeTheme && Office.context.officeTheme.bodyBackgroundColor;
+      if (bg) { const h = bg.replace('#', ''); const l = (parseInt(h.substr(0, 2), 16) * 299 + parseInt(h.substr(2, 2), 16) * 587 + parseInt(h.substr(4, 2), 16) * 114) / 1000; dark = l < 128; }
+    } catch (_) {}
+    document.body.classList.toggle('dark', dark);
+  }
+  Office.onReady(() => {
+    load(); theme(); render(); renderCtx();
+    // pinned pane: refresh when another email is selected
+    try { Office.context.mailbox.addHandlerAsync(Office.EventType.ItemChanged, () => { selected.clear(); render(); renderCtx(); }); } catch (_) {}
+    try { Office.context.mailbox.addHandlerAsync(Office.EventType.OfficeThemeChanged, theme); } catch (_) {}
+  });
+})();
+</script>
+</body>
+</html>
